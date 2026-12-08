@@ -51,7 +51,12 @@ jobs:
       - name: Verify setup-mise resolved the pinned version
         run: |
           got="$(mise --version | awk '{print $1}')"
-          want="2026.7.0"
+          # 期待する版は setup-mise/action.yml の version: から読む(固定する場所を1箇所に保つ)。
+          want="$(awk '$1 == "version:" { gsub(/["\047]/, "", $2); print $2; exit }' setup-mise/action.yml)"
+          if [ -z "$want" ]; then
+            echo "::error::could not read version: from setup-mise/action.yml"
+            exit 1
+          fi
           if [ "$got" != "$want" ]; then
             echo "::error::setup-mise resolved mise $got, expected $want"
             exit 1
