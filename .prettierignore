@@ -1,1 +1,3 @@
 node_modules/
+# pnpm が書き、Renovate も pnpm の書式のまま更新する。
+pnpm-lock.yaml
