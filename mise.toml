@@ -4,4 +4,4 @@ node = "26"
 # (pnpm-linux-x64.tar.gz) にレジストリ定義が未追従で `mise install` が失敗する
 # ため。npm backend は node 経由で確実に解決でき、版も packageManager フィールド
 # (package.json) と一致させる。
-"npm:pnpm" = "11"
+"npm:pnpm" = "12"
