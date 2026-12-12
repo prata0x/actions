@@ -4,7 +4,7 @@
 
 ## 方針
 
-- Action は `<action-name>/action.yml` ディレクトリ構成(`uses: prata0x/actions/<name>@ref`)。
+- Action は `<action-name>/action.yml` ディレクトリ構成(`uses: https://git.fn0.net/discord-bots/actions/<name>@ref`。GitHub の控えからは `uses: prata0x/actions/<name>@ref`)。
 - 各 action が固定するバージョンは action.yml 内の1箇所のみ。利用側に `version:` を持たせない。
 - 公開リポジトリなので秘密情報・固有の値は置かない。
 
@@ -31,8 +31,8 @@ Conventional Commits に従う。
 
 - リポジトリは `https://git.fn0.net/discord-bots/actions`(origin)。GitHub の
   `prata0x/actions` はその push mirror で、Actions は止めてある。GitHub には push せず、
-  PR は Gitea にだけ出す。利用側は引き続き GitHub の控えから `prata0x/actions/...@<SHA>`
-  で取る。
+  PR は Gitea にだけ出す。利用側は Gitea から `https://git.fn0.net/discord-bots/actions/...@<SHA>`
+  で、または GitHub の控えから `prata0x/actions/...@<SHA>` で取る。
 - 変更はすべて feature ブランチから `main` への PR で入れる。マージは merge commit だけ。
   必須チェックは `CI / Verify (pull_request)`。
 - PR は `tea pr create` か `gfo pr create` で出す。`gh` と `gh ci-wait` は Gitea では
