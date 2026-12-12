@@ -23,10 +23,12 @@ action に固定バージョンを1箇所だけ持ち、利用側は `uses:` の
 追従できるようにする。
 
 ```yaml
-- uses: prata0x/actions/setup-mise@<commit-sha> # v1.0.0
+- uses: https://git.fn0.net/discord-bots/actions/setup-mise@<commit-sha> # v1.0.0
   with:
     cache: "true"
 ```
+
+GitHub の控えからは `prata0x/actions/setup-mise@<commit-sha>` で取る。
 
 `github_token` は mise が GitHub の公開物を取得するときに api.github.com へ送る
 トークンで、既定は空。空なら、github.com で動くときは `github.token` を送り、
