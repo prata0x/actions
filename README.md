@@ -40,6 +40,33 @@ mise のバージョンを上げる時は `setup-mise/action.yml` の `version:`
 タグを打つだけでよい。利用側リポジトリは Renovate が
 `uses:` の SHA 更新 PR を自動で出す。
 
+## Renovate の共通設定
+
+全 Bot リポジトリが読む Renovate の設定は、このリポジトリの `default.json` に1つだけある。
+各リポジトリの `renovate.json` は次のように読み込み、そのリポジトリだけの規則を足す。
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>discord-bots/actions"]
+}
+```
+
+- 小さな更新(minor、patch、digest、pin)は、月曜(JST)に週1本のPRにまとまり、CIに通ると
+  Renovate が自動でマージする。main に入っても、デプロイはされない。リリースは
+  ステージングと pair-check を通る。
+- 週1本のPRに入らず、自動でもマージしないもの：メジャー更新、Postgres のドライバー、
+  `discord.js`、`discord-api-types`、`@discordjs/*`(音声を含む)、`prism-media`、
+  `@snazzah/davey`、`opusscript`、sodium 系、PGlite の socket。これらの更新は、その
+  パッケージだけのPRになり、手でマージする。kit は git の依存で、Renovate は読まないので、
+  タグを手で上げる。
+- Postgres のイメージのメジャー更新と、PGlite 0.6 以降(本番の Postgres は 18、0.6 は 19)は、
+  PR を出さない。
+- `renovate.json` に足す規則は、そのリポジトリだけのものにする。自動マージから外したい
+  パッケージは、`groupName` を別の名前にして、`automerge` を `false` にする。同じ
+  グループに自動マージしないものが1つ混じると、週1本のPR全体が自動マージされなくなる。
+- 設定を変えると全リポジトリに及ぶ。Renovate の token はこのリポジトリを読める必要がある。
+
 ## バージョニング
 
 [セマンティックバージョニング](https://semver.org/lang/ja/) でタグを管理する。
