@@ -1,0 +1,59 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "The Renovate settings every bot repository shares: updates come in one weekly PR on Mondays (JST), and Renovate merges that PR once CI passes. A repository reads this with \"extends\": [\"local>discord-bots/actions\"] and keeps only what is its own.",
+  "extends": ["config:recommended"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* * * * 1"],
+  "rebaseWhen": "conflicted",
+  "updateNotScheduled": false,
+  "minimumReleaseAge": "7 days",
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": "0 days"
+  },
+  "commitMessagePrefix": "chore:",
+  "packageRules": [
+    {
+      "description": "Small updates (dev tools, CI, Bun, scanners, libraries) come in one weekly PR, which Renovate merges once CI passes; nothing deploys from main, and a release goes through staging and pair-check first. Majors, Postgres (the image and the driver), the kit, the PGlite socket, and what talks to Discord or voice get PRs of their own, merged by hand.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "matchPackageNames": [
+        "!postgres",
+        "!@prata0x/discord-bot-kit",
+        "!@electric-sql/pglite-socket",
+        "!discord.js",
+        "!discord-api-types",
+        "!/^@discordjs\\//"
+      ],
+      "groupName": "weekly dependencies",
+      "automerge": true,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "A Postgres major also moves the dev database and the tests' PGlite (apps/db-backup/README.md); it is never a drop-in image bump.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "PGlite 0.6 runs Postgres 19, and production runs 18, so its next minor is never offered; a patch of 0.5 comes in the weekly PR.",
+      "matchPackageNames": ["@electric-sql/pglite"],
+      "allowedVersions": "<0.6.0",
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "The images of the bots in the Gitea organization discord-bots are private and bumped by the release PR, not by Renovate.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["/^git\\.fn0\\.net/discord-bots/"],
+      "enabled": false,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "A feature package's peers follow the root's dependencies, which Renovate updates; the kit's is any version, since the root pins it by git tag.",
+      "matchFileNames": ["packages/**/package.json"],
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false,
+      "minimumReleaseAge": "7 days"
+    }
+  ]
+}
