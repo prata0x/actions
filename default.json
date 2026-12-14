@@ -4,8 +4,6 @@
   "extends": ["config:recommended"],
   "timezone": "Asia/Tokyo",
   "schedule": ["* * * * 1"],
-  "rebaseWhen": "conflicted",
-  "updateNotScheduled": false,
   "minimumReleaseAge": "7 days",
   "vulnerabilityAlerts": {
     "minimumReleaseAge": "0 days"
@@ -13,7 +11,7 @@
   "commitMessagePrefix": "chore:",
   "packageRules": [
     {
-      "description": "Small updates (dev tools, CI, Bun, scanners, libraries) come in one weekly PR, which Renovate merges once CI passes; nothing deploys from main, and a release goes through staging and pair-check first. Majors, Postgres (the image and the driver), the kit, the PGlite socket, and what talks to Discord or voice get PRs of their own, merged by hand.",
+      "description": "Small updates (dev tools, CI, Bun, scanners, libraries) come in one weekly PR, which Renovate merges once CI passes; nothing deploys from main, and a release goes through staging and pair-check first. Left out of it: Postgres (the image and the driver), the kit, the PGlite socket, and what talks to Discord or voice. A major is never in it.",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "matchPackageNames": [
         "!postgres",
@@ -21,7 +19,11 @@
         "!@electric-sql/pglite-socket",
         "!discord.js",
         "!discord-api-types",
-        "!/^@discordjs\\//"
+        "!/^@discordjs\\//",
+        "!prism-media",
+        "!@snazzah/davey",
+        "!opusscript",
+        "!/sodium/"
       ],
       "groupName": "weekly dependencies",
       "automerge": true,

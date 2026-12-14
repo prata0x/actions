@@ -55,8 +55,13 @@ mise のバージョンを上げる時は `setup-mise/action.yml` の `version:`
 - 小さな更新(minor、patch、digest、pin)は、月曜(JST)に週1本のPRにまとまり、CIに通ると
   Renovate が自動でマージする。main に入っても、デプロイはされない。リリースは
   ステージングと pair-check を通る。
-- メジャー更新、Postgres(イメージとドライバー)、kit、PGlite 0.6 以降、`discord.js` と
-  `@discordjs/*`(音声を含む)は、週1本のPRに入れず、自動でマージしない。
+- 週1本のPRに入らず、自動でもマージしないもの：メジャー更新、Postgres のドライバー、
+  `discord.js`、`discord-api-types`、`@discordjs/*`(音声を含む)、`prism-media`、
+  `@snazzah/davey`、`opusscript`、sodium 系、PGlite の socket。これらの更新は、その
+  パッケージだけのPRになり、手でマージする。kit は git の依存で、Renovate は読まないので、
+  タグを手で上げる。
+- Postgres のイメージのメジャー更新と、PGlite 0.6 以降(本番の Postgres は 18、0.6 は 19)は、
+  PR を出さない。
 - `renovate.json` に足す規則は、そのリポジトリだけのものにする。自動マージから外したい
   パッケージは、`groupName` を別の名前にして、`automerge` を `false` にする。同じ
   グループに自動マージしないものが1つ混じると、週1本のPR全体が自動マージされなくなる。
