@@ -66,6 +66,7 @@ mise のバージョンを上げる時は `setup-mise/action.yml` の `version:`
   パッケージは、`groupName` を別の名前にして、`automerge` を `false` にする。同じ
   グループに自動マージしないものが1つ混じると、週1本のPR全体が自動マージされなくなる。
 - 設定を変えると全リポジトリに及ぶ。Renovate の token はこのリポジトリを読める必要がある。
+- このリポジトリの `renovate.json` も同じ設定を読む。`jdx/mise-action` の更新だけは、`setup-mise/action.yml` の `version:` をあわせて見直すため、自動マージから外している。
 
 ## バージョニング
 

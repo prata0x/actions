@@ -1,26 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "timezone": "Asia/Tokyo",
-  "schedule": ["* * * * 1"],
-  "rebaseWhen": "conflicted",
-  "updateNotScheduled": false,
-  "minimumReleaseAge": "7 days",
-  "vulnerabilityAlerts": {
-    "minimumReleaseAge": "0 days"
-  },
-  "commitMessagePrefix": "chore:",
+  "extends": ["local>discord-bots/actions"],
   "packageRules": [
     {
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "dev-dependencies",
-      "minimumReleaseAge": "7 days"
-    },
-    {
-      "description": "setup-mise/action.yml が参照する jdx/mise-action の更新もここで拾う。この PR が来たら、同じファイルの version: の値もあわせて見直す。",
+      "description": "setup-mise/action.yml が参照する jdx/mise-action の更新は、同じファイルの version: の値もあわせて見直すため、週1回のPRに入れず、自動マージもしない。",
       "matchManagers": ["github-actions"],
-      "groupName": "ci-actions",
+      "matchPackageNames": ["jdx/mise-action"],
+      "groupName": "mise-action",
+      "automerge": false,
       "minimumReleaseAge": "7 days"
     }
   ]
