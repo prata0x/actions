@@ -8,6 +8,7 @@
       "matchPackageNames": ["jdx/mise-action", "jdx/mise"],
       "groupName": "mise-action",
       "automerge": false,
+      "separateMajorMinor": false,
       "minimumReleaseAge": "7 days"
     }
   ]
