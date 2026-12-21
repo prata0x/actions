@@ -44,7 +44,7 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "@napi-rs/canvas 1.2.0 and 1.2.1 draw every weight of a font family in the face registered last, so regular text comes out bold; 1.0.9 to 1.1.1 pick the face by weight. Text with a middle baseline moves a few pixels at 1.0.12 and again at 1.1.1. The hold lifts once the kit's test of a family's weights (src/imageFonts/__tests__) passes on a newer version, and the kit's peer range with it.",
+      "description": "@napi-rs/canvas 1.2.0 and 1.2.1 draw every weight of a font family in the face registered last, so regular text comes out bold; 1.0.9 to 1.1.1 pick the face by weight. The same drawing with a middle baseline is byte for byte the same on 1.0.9 to 1.0.11 and on 1.0.12 and 1.0.13, and differs between those two groups, 1.1.0 and 1.1.1. The hold lifts once the kit's test of a family's weights (src/imageFonts/__tests__) passes on a newer version, and the kit's peer range with it.",
       "matchPackageNames": ["@napi-rs/canvas"],
       "allowedVersions": "<1.2.0",
       "minimumReleaseAge": "7 days"
