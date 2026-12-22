@@ -39,13 +39,14 @@ runs:
     - name: Take the locked node through the runner's mirror
       shell: bash
       run: |
-        [ -n "${MISE_NODE_MIRROR_URL:-}" ] || exit 0
+        default=https://nodejs.org/dist/
+        [ "${MISE_NODE_MIRROR_URL:-$default}" != "$default" ] || exit 0
         set="${MISE_URL_REPLACEMENTS:-}"
         replacements="$(jq -cn --argjson set "${set:-null}" --arg mirror "${MISE_NODE_MIRROR_URL%/}/" \
           '$set + {"regex:^https://nodejs[.]org/dist/(.+)$": ($mirror + "$1")}')"
         {
           echo "MISE_URL_REPLACEMENTS=$replacements"
-          echo "MISE_NODE_MIRROR_URL=https://nodejs.org/dist/"
+          echo "MISE_NODE_MIRROR_URL=$default"
         } >> "$GITHUB_ENV"
     # version 固定の理由: GitHub が 2026年6月末に Sigstore TSA 証明書をローテーションし、
     # それ以前の mise (~2026.6.14 系、mise-action@v4.2.0 が既定で解決する版) は新証明書での
