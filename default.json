@@ -44,9 +44,9 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "@napi-rs/canvas 1.2.0 and 1.2.1 draw every weight of a font family in the face registered last, so regular text comes out bold; 1.0.9 to 1.1.1 pick the face by weight. The same drawing of bold 76 px digits on a middle baseline is byte for byte the same on 1.0.9 to 1.0.11 and on 1.0.12 and 1.0.13, and differs between those two groups, 1.1.0 and 1.1.1. The hold lifts once the kit's test of a family's weights (src/imageFonts/__tests__) passes on a newer version, and the kit's peer range with it.",
+      "description": "Some bots draw the same still in their own process and through the image service, which is pinned to 1.0.9, and the two must be one picture. From 1.0.12 on, text on a middle baseline moves a few pixels: bold 76 px digits came out byte for byte the same on 1.0.9 to 1.0.11 and on 1.0.12 and 1.0.13, and differ between those two groups, 1.1.0 and 1.1.1. From 1.2.0 on (1.2.0 and 1.2.1 measured), every weight of a font family is drawn in the face registered last, so regular text comes out bold. The hold lifts when the service and the bots that draw through it move together, after their stills are compared on the new version. A lockfile already past the hold stays where it is: Renovate offers no older version.",
       "matchPackageNames": ["@napi-rs/canvas"],
-      "allowedVersions": "<1.2.0",
+      "allowedVersions": "<1.0.12",
       "minimumReleaseAge": "7 days"
     },
     {
