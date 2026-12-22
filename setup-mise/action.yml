@@ -17,10 +17,10 @@ inputs:
 runs:
   using: "composite"
   steps:
-    # runner は mise のデータディレクトリをジョブをまたいで残し、版の違う mise を使うリポジトリが
+    # runner は ~/.local/share/mise だけをジョブをまたいで残し、版の違う mise を使うリポジトリが
     # 同じ runner を使う。mise は入っているツールを版の名前だけで見て入れ直さないので、別の版の
     # mise が合わない形で入れたツールが残ると、使えないまま「installed」になる。
-    # mise の版ごとにディレクトリを分け、ほかの版が入れたものを読まないようにする。
+    # mise の版ごとにその下のディレクトリを分け、ほかの版が入れたものを読まないようにする。
     - name: Choose this mise version's data directory
       id: dir
       shell: bash
@@ -32,7 +32,21 @@ runs:
           echo "::error::could not read version: from $ACTION_PATH/action.yml"
           exit 1
         fi
-        echo "path=$HOME/.local/share/mise-$version" >> "$GITHUB_OUTPUT"
+        echo "path=$HOME/.local/share/mise/by-version/$version" >> "$GITHUB_OUTPUT"
+    # MISE_NODE_MIRROR_URL があると、mise は nodejs.org の URL で書かれた mise.lock の node を
+    # 「not in the lockfile」として使わない。同じ取得元を MISE_URL_REPLACEMENTS で渡せば、
+    # lock の URL と checksum のまま、その取得元から入る。
+    - name: Take the locked node through the runner's mirror
+      shell: bash
+      run: |
+        [ -n "${MISE_NODE_MIRROR_URL:-}" ] || exit 0
+        set="${MISE_URL_REPLACEMENTS:-}"
+        replacements="$(jq -cn --argjson set "${set:-null}" --arg mirror "${MISE_NODE_MIRROR_URL%/}/" \
+          '$set + {"regex:^https://nodejs[.]org/dist/(.+)$": ($mirror + "$1")}')"
+        {
+          echo "MISE_URL_REPLACEMENTS=$replacements"
+          echo "MISE_NODE_MIRROR_URL=https://nodejs.org/dist/"
+        } >> "$GITHUB_ENV"
     # version 固定の理由: GitHub が 2026年6月末に Sigstore TSA 証明書をローテーションし、
     # それ以前の mise (~2026.6.14 系、mise-action@v4.2.0 が既定で解決する版) は新証明書での
     # attestation 検証ができず "TSA timestamp verification failed" で fail する。
