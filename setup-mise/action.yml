@@ -17,15 +17,47 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # runner は ~/.local/share/mise だけをジョブをまたいで残し、版の違う mise を使うリポジトリが
+    # 同じ runner を使う。mise は入っているツールを版の名前だけで見て入れ直さないので、別の版の
+    # mise が合わない形で入れたツールが残ると、使えないまま「installed」になる。
+    # mise の版ごとにその下のディレクトリを分け、ほかの版が入れたものを読まないようにする。
+    - name: Choose this mise version's data directory
+      id: dir
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        version="$(awk '$1 == "version:" { print $2; exit }' "$ACTION_PATH/action.yml")"
+        if [ -z "$version" ]; then
+          echo "::error::could not read version: from $ACTION_PATH/action.yml"
+          exit 1
+        fi
+        echo "path=$HOME/.local/share/mise/by-version/$version" >> "$GITHUB_OUTPUT"
+    # MISE_NODE_MIRROR_URL があると、mise は nodejs.org の URL で書かれた mise.lock の node を
+    # 「not in the lockfile」として使わない。同じ取得元を MISE_URL_REPLACEMENTS で渡せば、
+    # lock の URL と checksum のまま、その取得元から入る。
+    - name: Take the locked node through the runner's mirror
+      shell: bash
+      run: |
+        default=https://nodejs.org/dist/
+        [ "${MISE_NODE_MIRROR_URL:-$default}" != "$default" ] || exit 0
+        set="${MISE_URL_REPLACEMENTS:-}"
+        replacements="$(jq -cn --argjson set "${set:-null}" --arg mirror "${MISE_NODE_MIRROR_URL%/}/" \
+          '$set + {"regex:^https://nodejs[.]org/dist/(.+)$": ($mirror + "$1")}')"
+        {
+          echo "MISE_URL_REPLACEMENTS=$replacements"
+          echo "MISE_NODE_MIRROR_URL=$default"
+        } >> "$GITHUB_ENV"
     # version 固定の理由: GitHub が 2026年6月末に Sigstore TSA 証明書をローテーションし、
     # それ以前の mise (~2026.6.14 系、mise-action@v4.2.0 が既定で解決する版) は新証明書での
     # attestation 検証ができず "TSA timestamp verification failed" で fail する。
     # 2026.7.0 で mise 側の検証ライブラリ (sigstore-verify) が追従し解消した。
     # 版を上げる時はここ1箇所を書き換えてタグを打つだけでよい (利用側は変更不要)。
     - name: Setup mise
-      uses: jdx/mise-action@e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d # v4.2.0
+      uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       with:
-        version: 2026.7.0
+        version: 2026.12.8
+        mise_dir: ${{ steps.dir.outputs.path }}
         cache: ${{ inputs.cache }}
         # jdx/mise-action は github_token を MISE_GITHUB_TOKEN として api.github.com に送る。
         # 既定の github.token は Gitea ではそのインスタンスのトークンになり、api.github.com
