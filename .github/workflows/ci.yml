@@ -43,14 +43,6 @@ jobs:
           echo "All actions are SHA-pinned."
 
       # setup-mise 自体のセルフテストを兼ねて、この action を実際に使って mise をセットアップする。
-      - name: Temporary diagnosis of node's signature
-        run: |
-          P=http://download-proxy:8085/nodejs.org/dist
-          for v in v26.15.1 v26.15.0 v24.24.0; do for u in SHASUMS256.txt SHASUMS256.txt.sig; do
-            echo "== $v $u"; curl -sS -D - -o /tmp/p "$P/$v/$u" | head -15; sha256sum < /tmp/p; echo "direct:"; curl -sS "https://nodejs.org/dist/$v/$u" | sha256sum
-            if [ "$u" = SHASUMS256.txt ]; then curl -sS "https://nodejs.org/dist/$v/$u" | diff - /tmp/p | head -8 || true; else file /tmp/p; head -c 80 /tmp/p | xxd | head -3; fi
-          done; done
-
       - name: Setup mise (dogfood ./setup-mise)
         uses: ./setup-mise
         with:
