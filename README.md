@@ -36,6 +36,10 @@ Gitea など github.com 以外で動くときは何も送らず認証なしで�
 トークンは api.github.com では通らないため)。回数制限を避けたいときは、
 github.com の公開物だけを読めるトークンを渡す。
 
+mise のデータディレクトリは `$HOME/.local/share/mise-<mise のバージョン>` で、
+`MISE_DATA_DIR` として後の step にも渡る。ジョブをまたいで残る runner で、別の版の
+mise が入れたツールを読まないようにするため。前の版のディレクトリは runner に残る。
+
 mise のバージョンを上げる時は `setup-mise/action.yml` の `version:` を書き換えて
 タグを打つだけでよい。利用側リポジトリは Renovate が
 `uses:` の SHA 更新 PR を自動で出す。
