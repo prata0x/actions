@@ -42,6 +42,7 @@ runs:
       uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       with:
         version: 2026.12.8
+        log_level: debug
         mise_dir: ${{ steps.dir.outputs.path }}
         cache: ${{ inputs.cache }}
         # jdx/mise-action は github_token を MISE_GITHUB_TOKEN として api.github.com に送る。
