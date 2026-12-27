@@ -69,6 +69,13 @@ mise のバージョンを上げる時は `setup-mise/action.yml` の `version:`
   タグを手で上げる。
 - Postgres のイメージのメジャー更新と、PGlite 0.6 以降(本番の Postgres は 18、0.6 は 19)は、
   PR を出さない。
+- Postgres のイメージは、Alpine の版まで書いたタグ(`18.7-alpine3.24@sha256:…`)で固定する。別の
+  Alpine の musl では、テキストの索引の順序が警告なしに変わりうる。Renovate は同じ Alpine の
+  digest と Postgres の minor だけを出し、Alpine の版は上げない。版のないタグ(`18.7-alpine`)には、
+  タグを書き換えるまで何も出さない。
+- 公式イメージが固定中の Alpine 向けのビルドをやめると、新しい minor も digest も出なくなる。
+  その時だけ、`postgres alpine` の PR が出る(手でマージする)。この PR はタグの Alpine の版だけを
+  書き換えるので、digest は手で直し(その minor のタグがなければ minor も上げる)、テキストの索引の作り直しを計画する。
 - `renovate.json` に足す規則は、そのリポジトリだけのものにする。自動マージから外したい
   パッケージは、`groupName` を別の名前にして、`automerge` を `false` にする。同じ
   グループに自動マージしないものが1つ混じると、週1本のPR全体が自動マージされなくなる。
