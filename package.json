@@ -14,10 +14,10 @@
     "@commitlint/config-conventional": "^21.0.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.7",
-    "markdownlint-cli2": "^0.24.0",
+    "markdownlint-cli2": "^0.25.0",
     "prettier": "^3.6.2"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=24",
     "pnpm": ">=11.0.0"
