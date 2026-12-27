@@ -9,6 +9,30 @@
     "minimumReleaseAge": "0 days"
   },
   "commitMessagePrefix": "chore:",
+  "customDatasources": {
+    "postgres-alpine": {
+      "description": "The oldest Alpine that the official image still builds Postgres 18 for.",
+      "defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/docker-library/postgres/master/versions.json",
+      "transformTemplates": [
+        "{\"releases\": [{\"version\": $sort($.\"18\".variants[$contains($, /^alpine/)].$substringAfter($, \"alpine\"))[0]}]}"
+      ]
+    }
+  },
+  "customManagers": [
+    {
+      "description": "The Alpine version in a pinned Postgres 18 image.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)([^/]*([Dd]ocker|[Cc]ontainer)file[^/]*|(docker-)?compose[^/]*\\.ya?ml)$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)\\s*(?:image:\\s*[\"']?|(?:FROM|from)\\s+(?:--platform=\\S+\\s+)?)[\"']?(?:docker\\.io/(?:library/)?)?postgres:18\\.\\d+-alpine(?<currentValue>3\\.\\d+)@sha256:"
+      ],
+      "depNameTemplate": "postgres-alpine",
+      "datasourceTemplate": "custom.postgres-alpine",
+      "versioningTemplate": "loose"
+    }
+  ],
   "packageRules": [
     {
       "description": "Small updates (dev tools, CI, Bun, scanners, libraries) come in one weekly PR, which Renovate merges once CI passes; nothing deploys from main, and a release goes through staging and pair-check first. Left out of it: Postgres (the image and the driver), the kit, the PGlite socket, and what talks to Discord or voice. A major is never in it.",
@@ -36,6 +60,24 @@
       "matchUpdateTypes": ["major"],
       "enabled": false,
       "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "A Postgres tag that names no Alpine version (18.7-alpine) moves to whichever Alpine is newest, and another Alpine's musl can reorder text indexes without a warning. Nothing is offered for it, digest or minor, until the bot's tag names one (18.7-alpine3.24).",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchCurrentValue": "/^\\d+\\.\\d+-alpine$/",
+      "enabled": false,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Renovate keeps a tag on its Alpine, so once the official image is no longer built for that Alpine, new Postgres minors and new digests stop coming without a word. This PR appears then, and only then. It changes the tag and not the digest.",
+      "matchDatasources": ["custom.postgres-alpine"],
+      "groupName": "postgres alpine",
+      "automerge": false,
+      "minimumReleaseAge": null,
+      "prBodyNotes": [
+        "Postgres 18 is no longer built for this Alpine. Before merging, set the digest to the new tag's (if that tag does not exist, raise the minor too), and plan to rebuild the text indexes: another musl can order text differently."
+      ]
     },
     {
       "description": "PGlite 0.6 runs Postgres 19, and production runs 18, so its next minor is never offered; a patch of 0.5 comes in the weekly PR.",
