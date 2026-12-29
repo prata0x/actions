@@ -97,12 +97,6 @@ jobs:
           poll-seconds: "0"
           deadline-seconds: "20"
 
-      - name: TEMPORARY check the input defaults
-        uses: ./start-release
-        continue-on-error: true
-        with:
-          token: not-a-real-token
-
       - name: Stop the fake Gitea
         if: ${{ always() && steps.fake.outputs.pid }}
         env:
