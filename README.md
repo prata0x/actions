@@ -99,12 +99,12 @@ PR のチェックアウトで、Gitea の `release/<name>` の `main` から `r
 `release-v*` ブランチでは、その他のイメージの v タグをブランチ名のタグと照合する。
 
 `actions/checkout` と従来の差分判定ステップ (`id: changes`、出力 `build` と
-`landing`) のあとに次を追加する。初回は `v1.3.0` のコミット SHA に置き換える。
+`landing`) のあとに次を追加する。
 
 ```yaml
 - name: Check and build the release
   id: release
-  uses: https://git.fn0.net/discord-bots/actions/check-release@<commit-sha> # v1.3.0
+  uses: https://git.fn0.net/discord-bots/actions/check-release@b936f52ac8a062401c198c1247abb1b97d77bd07 # v1.3.0
   with:
     token: >-
       ${{ (github.event_name != 'pull_request' ||
