@@ -47,6 +47,49 @@ mise のバージョンを上げる時は `setup-mise/action.yml` の `version:`
 タグを打つだけでよい。利用側リポジトリは Renovate が
 `uses:` の SHA 更新 PR を自動で出す。
 
+### start-release
+
+push されたタグのリリースを、Gitea の `release/<name>` の `release.yml`(ref は `main`、
+入力 `tag` はタグの名前)で起動し、その実行が終わるまで待って結果を引き継ぐ。実行が成功
+すれば成功、それ以外は失敗する。実行へのリンクは、起動したときと失敗したときに出す。
+bash、curl、jq だけを使い、checkout は要らない。
+
+次のワークフローを、そのまま呼び出し側のリポジトリに置く。
+
+```yaml
+name: Release
+
+on:
+  push:
+    # gateway と db-pool は "v*" だけにする。
+    tags: ["v*", "prod/v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  start-release:
+    name: Start release
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 60
+    steps:
+      - name: Start the release and wait for it
+        uses: https://git.fn0.net/discord-bots/actions/start-release@<commit-sha> # v1.2.0
+        with:
+          token: ${{ secrets.RELEASE_START_TOKEN }}
+```
+
+- `concurrency` は付けない。タグの実行を取り消したり、飛ばしたりしないため。
+- `token` には、リポジトリの秘密 `RELEASE_START_TOKEN` を渡す。空ならすぐに失敗する。
+- `name` の既定は、呼び出し側のリポジトリ名(gateway は `gateway`、db-pool は `db-pool`)。
+  `release/` 側の名前が違う場合だけ指定する。
+- 待つ上限は `deadline-seconds`(既定 3000 秒)。超えると、リリースがまだ実行中かも
+  しれないことをリンクと一緒に出して失敗する。起動した実行は取り消さない。
+- 状態の読み取りがネットワークエラーや 5xx で失敗したら、上限まで読み直す。起動は
+  繰り返さない。届いたか分からないときは失敗するので、ジョブを再実行する(公開済みの
+  イメージは作り直されない)。4xx はすぐに失敗する。
+- 待っている間、ジョブは runner を1つ使い続ける。
+
 ## Renovate の共通設定
 
 全 Bot リポジトリが読む Renovate の設定は、このリポジトリの `default.json` に1つだけある。

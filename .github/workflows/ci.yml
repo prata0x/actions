@@ -68,7 +68,40 @@ jobs:
       # shellcheck も同じく mise で渡す。PATH になければ actionlint は run: の検査を黙って飛ばし、
       # ランナーのイメージに入っているかは forge ごとに違う。
       - name: actionlint (workflow / action YAML の静的解析。shellcheck 込み)
-        run: mise x aqua:rhysd/actionlint@1.7.12 aqua:koalaman/shellcheck@0.11.0 -- actionlint
+        run: |
+          mise x aqua:rhysd/actionlint@1.7.12 aqua:koalaman/shellcheck@0.11.0 -- actionlint
+          mise x aqua:koalaman/shellcheck@0.11.0 -- shellcheck start-release/start-release.sh
+
+      - name: Test start-release
+        run: node --test start-release/start-release.test.mjs
+
+      # action.yml の入力の受け渡しを、偽の Gitea に向けて実際に通す。
+      - name: Start the fake Gitea
+        id: fake
+        run: |
+          log="$RUNNER_TEMP/fake-gitea.log"
+          nohup node start-release/fake-gitea.mjs >"$log" 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
+          for _ in $(seq 50); do
+            [ -s "$log" ] && break
+            sleep 0.1
+          done
+          echo "url=$(head -n 1 "$log")" >> "$GITHUB_OUTPUT"
+
+      - name: Run start-release (dogfood ./start-release)
+        uses: ./start-release
+        with:
+          ref: refs/tags/v0.0.0
+          token: not-a-real-token
+          server: ${{ steps.fake.outputs.url }}
+          poll-seconds: "0"
+          deadline-seconds: "20"
+
+      - name: Stop the fake Gitea
+        if: ${{ always() && steps.fake.outputs.pid }}
+        env:
+          FAKE_PID: ${{ steps.fake.outputs.pid }}
+        run: kill "$FAKE_PID" || true
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
