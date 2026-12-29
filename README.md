@@ -106,25 +106,17 @@ PR のチェックアウトで、Gitea の `release/<name>` の `main` から `r
   id: release
   uses: https://git.fn0.net/discord-bots/actions/check-release@b936f52ac8a062401c198c1247abb1b97d77bd07 # v1.3.0
   with:
-    token: >-
-      ${{ (github.event_name != 'pull_request' ||
-           (github.event.pull_request.user.login != 'renovate' &&
-            github.event.pull_request.head.repo.full_name == github.repository)) &&
-          secrets.RELEASE_START_TOKEN || '' }}
+    token: ${{ secrets.RELEASE_START_TOKEN }}
+    content-tag-check: release
     kit-token: ${{ github.token }}
     build-images: ${{ steps.changes.outputs.build }}
     build-landing: ${{ steps.changes.outputs.landing }}
 ```
 
-- 同じリポジトリの信頼できる PR と手動実行に、homelab が用意する
-  `RELEASE_START_TOKEN` を渡す。例では Renovate とフォークの PR に渡さない。
-  トークンが空の実行では、通知を出して検証とビルドをスキップし、必須チェックは成功する。
-  この設定では Renovate の自動マージ前にビルドと content タグを確認できない。
-  Renovate が `inputs` を変更すると、次にトークンを渡す PR はピンを更新するまで失敗する。
-  更新をリリース PR にまとめる場合は `content-tag-check: release` を設定する。
-  Renovate の PR 自体を検証する場合はその PR 用に発行定義の読み取り専用トークンを
-  用意し、検証が必要な PR にトークンを渡せない場合は自動マージから外す。
-  トークンを渡して取得が拒否された場合や、未知の設定項目がある場合は失敗する。
+- homelabが用意する`RELEASE_START_TOKEN`を渡す。同じリポジトリのPRでは、Renovateも
+  差分に応じてマージ前にビルドする。フォークからのPRなどでトークンが空の場合は、通知を出して
+  検証とビルドをスキップし、必須チェックは成功する。定義の取得が拒否された場合や、
+  未知の設定項目がある場合は失敗する。
 - イメージは linux/amd64 でビルドし、`git.fn0.net/<image>:pull-request-check` にロードする。
   後続の import チェックなどは、`steps.release.outputs.checked == 'true'` と従来の
   `steps.changes.outputs.build == 'true'` を条件にする。kit が必要なビルドには
@@ -147,9 +139,8 @@ PR のチェックアウトで、Gitea の `release/<name>` の `main` から `r
   `apps/landing/__tests__/staging.test.ts` などで bake を読むテストも発行定義を使う形に直す。
   タグ更新に使う `scripts/content-tag.sh` は残せる。計算方法は Git のインデックスに対する
   `git ls-files -s` と SHA-256 の先頭 16 桁で、対象パスは `release.json` の `inputs` から取る。
-  移行時に古いピンを更新する。更新を従来どおりリリース PR でまとめる Bot は
-  `content-tag-check: release` を指定できる。通常の PR ではピンの形式と整合性を確認し、
-  `release-v*` で必ず再計算値と照合する。
+  contentタグをリリースPRで更新するボットには、例のとおり`content-tag-check: release`を推奨する。
+  通常のPRではピンの形式と整合性を確認し、`release-v*`で再計算値と照合する。
 - ランディング Dockerfile の `wrangler.jsonc` の置換・検証・出力を外せば、Bot 側の
   `apps/landing/wrangler.jsonc` は削除できる。ほかにローカルで読む処理があれば先に置き換える。
   残す場合はコメント、末尾カンマ、キーの順序を除き、発行用の本番設定と一致させる。
