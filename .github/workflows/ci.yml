@@ -70,10 +70,22 @@ jobs:
       - name: actionlint (workflow / action YAML の静的解析。shellcheck 込み)
         run: |
           mise x aqua:rhysd/actionlint@1.7.12 aqua:koalaman/shellcheck@0.11.0 -- actionlint
-          mise x aqua:koalaman/shellcheck@0.11.0 -- shellcheck start-release/start-release.sh
+          mise x aqua:koalaman/shellcheck@0.11.0 -- shellcheck start-release/start-release.sh check-release/*.sh
 
       - name: Test start-release
         run: node --test start-release/start-release.test.mjs
+
+      - name: Test check-release
+        run: node --test check-release/check-release.test.mjs
+
+      - name: Run check-release without a token (dogfood ./check-release)
+        id: check-release
+        uses: ./check-release
+
+      - name: Verify check-release reported a skip
+        env:
+          CHECKED: ${{ steps.check-release.outputs.checked }}
+        run: test "$CHECKED" = false
 
       # action.yml の入力の受け渡しを、偽の Gitea に向けて実際に通す。
       - name: Start the fake Gitea

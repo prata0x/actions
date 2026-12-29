@@ -1,0 +1,76 @@
+name: "Check release"
+description: "release/<name> の定義で、Compose のイメージタグとリリースビルドを検証する。"
+inputs:
+  token:
+    description: "release/<name> を読めるトークン。空なら通知を出してスキップする"
+    required: false
+  kit-token:
+    description: "ビルドが kit を読むためのトークン"
+    default: ${{ github.token }}
+  name:
+    description: "release/<name> の name。空なら呼び出し側リポジトリ名"
+    default: ""
+  server:
+    description: "Gitea の URL。テスト以外では指定しない"
+    default: ${{ github.server_url }}
+  build-images:
+    description: "全イメージを pull-request-check タグでロードする"
+    default: "false"
+  build-landing:
+    description: "production と staging のランディングをビルドする"
+    default: "false"
+  content-tag-check:
+    description: "always は全 PR、release は release-v* ブランチで content タグを再計算する"
+    default: "always"
+  landing-relax-arg:
+    description: "通常の PR のランディングビルドで 0 を渡すビルド引数"
+    default: "RELEASE_CHECKS"
+  compose-files:
+    description: "検証する Compose ファイル。1 行に 1 ファイル。空なら検証を省く"
+    default: "compose.prod.yml"
+  rolling-image:
+    description: "現在の content タグに加えて旧タグを 1 個許すイメージ名 (レジストリなし)"
+    default: ""
+outputs:
+  checked:
+    description: "トークンがあり、検証を実行したとき true"
+    value: ${{ steps.check.outputs.checked || 'false' }}
+  landing-directory:
+    description: "production/ と staging/ の出力をまとめたディレクトリ"
+    value: ${{ steps.check.outputs.landing-directory }}
+runs:
+  using: composite
+  steps:
+    - name: Read the release definition
+      id: fetch
+      shell: bash
+      env:
+        RELEASE_ACTION_PATH: ${{ github.action_path }}
+        RELEASE_TOKEN: ${{ inputs.token }}
+        RELEASE_NAME: ${{ inputs.name }}
+        RELEASE_SERVER: ${{ inputs.server }}
+      run: bash "$RELEASE_ACTION_PATH/fetch.sh"
+
+    - name: Validate and build
+      id: check
+      if: steps.fetch.outputs.directory != ''
+      shell: bash
+      env:
+        RELEASE_ACTION_PATH: ${{ github.action_path }}
+        RELEASE_DIRECTORY: ${{ steps.fetch.outputs.directory }}
+        RELEASE_COMPOSE_FILES: ${{ inputs.compose-files }}
+        RELEASE_ROLLING_IMAGE: ${{ inputs.rolling-image }}
+        RELEASE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        RELEASE_BUILD_IMAGES: ${{ inputs.build-images }}
+        RELEASE_BUILD_LANDING: ${{ inputs.build-landing }}
+        RELEASE_CONTENT_TAG_CHECK: ${{ inputs.content-tag-check }}
+        RELEASE_LANDING_RELAX_ARG: ${{ inputs.landing-relax-arg }}
+        KIT_TOKEN: ${{ inputs.kit-token }}
+      run: bash "$RELEASE_ACTION_PATH/check.sh"
+
+    - name: Remove the downloaded release definition
+      if: always() && steps.fetch.outputs.directory != ''
+      shell: bash
+      env:
+        RELEASE_DIRECTORY: ${{ steps.fetch.outputs.directory }}
+      run: rm -rf -- "$RELEASE_DIRECTORY"
