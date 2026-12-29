@@ -44,7 +44,7 @@ rerun="このジョブを再実行してください (同じタグをもう一�
 # 期限には起動にかかる時間も含める。
 SECONDS=0
 payload="$(jq -cn --arg tag "$tag" '{ref: "main", inputs: {tag: $tag}}')"
-request 60 -H 'Content-Type: application/json' --data "$payload" \
+request "$((DEADLINE_SECONDS < 60 ? DEADLINE_SECONDS : 60))" -H 'Content-Type: application/json' --data "$payload" \
   "$repo_api/actions/workflows/release.yml/dispatches?return_run_details=true"
 case "$code" in
   200) ;;
