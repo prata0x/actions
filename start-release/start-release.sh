@@ -27,19 +27,22 @@ server="${GITEA_URL%/}"
 repo_api="$server/api/v1/repos/release/$name"
 
 # HTTP のステータスを code に、本文を body に入れる。応答がなければ code は 000。
-# 本文の途中で切れても、受け取ったステータスは残る (-w が出す)。
 # トークンはコマンドラインに載せず標準入力で渡す。リダイレクトは追わない。
 request() {
-  local max_time="$1" out
+  local max_time="$1" out rc=0
   shift
   out="$(printf 'Authorization: token %s\n' "$token" |
-    curl -q -sS --connect-timeout 10 --max-time "$max_time" -H @- -w '\n%{http_code}' "$@")" || true
+    curl -q -sS --connect-timeout 10 --max-time "$max_time" -H @- -w '\n%{http_code}' "$@")" || rc=$?
   code="${out##*$'\n'}"
   body="${out%$'\n'*}"
+  # 途中で切れた成功の応答は、応答がないのと同じに扱う。4xx と 5xx はステータスを残す。
+  if [ "$rc" -ne 0 ] && [[ "$code" == 2?? ]]; then code=000; fi
 }
 
 # 起動は、届いたかどうか分からないときも繰り返さない。
 rerun="このジョブを再実行してください (同じタグをもう一度起動しても、公開済みのイメージは作り直されません)。"
+# 期限には起動にかかる時間も含める。
+SECONDS=0
 payload="$(jq -cn --arg tag "$tag" '{ref: "main", inputs: {tag: $tag}}')"
 request 60 -H 'Content-Type: application/json' --data "$payload" \
   "$repo_api/actions/workflows/release.yml/dispatches?return_run_details=true"
@@ -55,7 +58,6 @@ link="$(jq -r '.html_url // empty' <<<"$body")"
 link="${link:-$server/release/$name/actions/runs/$run_id}"
 echo "$tag のリリースを起動しました: $link"
 
-SECONDS=0
 while true; do
   left=$((DEADLINE_SECONDS - SECONDS))
   if [ "$left" -le 0 ]; then

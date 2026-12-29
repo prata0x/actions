@@ -2,7 +2,8 @@
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 
-// dispatch と runs は [ステータス, 本文] の列。runs は順に返し、最後の1つは繰り返す。
+// dispatch は [ステータス, 本文]、runs はその列で順に返し、最後の1つは繰り返す。
+// 3つ目が "cut" の応答は、本文を送り切らずに切断する。
 export async function fakeGitea({ dispatch, runs = [] }) {
   const requests = [];
   let read = 0;
@@ -18,8 +19,16 @@ export async function fakeGitea({ dispatch, runs = [] }) {
       } else if (req.method === "GET" && req.url.startsWith(base)) {
         answer = runs[Math.min(read++, runs.length - 1)];
       }
-      res.writeHead(answer[0], { "Content-Type": "application/json" });
-      res.end(JSON.stringify(answer[1]));
+      const body = JSON.stringify(answer[1]);
+      const headers = { "Content-Type": "application/json" };
+      if (answer[2] === "cut") {
+        headers["Content-Length"] = Buffer.byteLength(body) + 1;
+        res.writeHead(answer[0], headers);
+        res.write(body, () => res.destroy());
+        return;
+      }
+      res.writeHead(answer[0], headers);
+      res.end(body);
     });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

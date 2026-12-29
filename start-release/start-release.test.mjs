@@ -71,6 +71,12 @@ test("reads again after a failed read", async (t) => {
   assert.equal(r.requests.length, 3);
 });
 
+test("does not trust a success that was cut off", async (t) => {
+  const r = await run(t, { dispatch: started, runs: [[...done("success"), "cut"], done("failure")] });
+  assert.equal(r.code, 1, r.output);
+  assert.equal(r.requests.length, 3);
+});
+
 test("fails at once on a 4xx while waiting", async (t) => {
   const r = await run(t, { dispatch: started, runs: [[404, {}]] });
   assert.equal(r.code, 1, r.output);
