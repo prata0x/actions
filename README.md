@@ -90,6 +90,96 @@ jobs:
   イメージは作り直されない)。4xx はすぐに失敗する。
 - 待っている間、ジョブは runner を1つ使い続ける。
 
+### check-release
+
+PR のチェックアウトで、Gitea の `release/<name>` の `main` から `release.json` と、
+ランディングがある場合は両環境の `wrangler.*.json` を読む。Compose に記載された自分の
+イメージと発行対象が一致することを確かめる。既定では全 PR で `inputs` から content タグを
+再計算するため、そのファイルを変更する PR では Compose のタグも更新する。
+`release-v*` ブランチでは、その他のイメージの v タグをブランチ名のタグと照合する。
+
+`actions/checkout` と従来の差分判定ステップ (`id: changes`、出力 `build` と
+`landing`) のあとに次を追加する。初回は `v1.3.0` のコミット SHA に置き換える。
+
+```yaml
+- name: Check and build the release
+  id: release
+  uses: https://git.fn0.net/discord-bots/actions/check-release@<commit-sha> # v1.3.0
+  with:
+    token: >-
+      ${{ (github.event_name != 'pull_request' ||
+           (github.event.pull_request.user.login != 'renovate' &&
+            github.event.pull_request.head.repo.full_name == github.repository)) &&
+          secrets.RELEASE_START_TOKEN || '' }}
+    kit-token: ${{ github.token }}
+    build-images: ${{ steps.changes.outputs.build }}
+    build-landing: ${{ steps.changes.outputs.landing }}
+```
+
+- 同じリポジトリの信頼できる PR と手動実行に、homelab が用意する
+  `RELEASE_START_TOKEN` を渡す。例では Renovate とフォークの PR に渡さない。
+  トークンが空の実行では、通知を出して検証とビルドをスキップし、必須チェックは成功する。
+  この設定では Renovate の自動マージ前にビルドと content タグを確認できない。
+  Renovate が `inputs` を変更すると、次にトークンを渡す PR はピンを更新するまで失敗する。
+  更新をリリース PR にまとめる場合は `content-tag-check: release` を設定する。
+  Renovate の PR 自体を検証する場合はその PR 用に発行定義の読み取り専用トークンを
+  用意し、検証が必要な PR にトークンを渡せない場合は自動マージから外す。
+  トークンを渡して取得が拒否された場合や、未知の設定項目がある場合は失敗する。
+- イメージは linux/amd64 でビルドし、`git.fn0.net/<image>:pull-request-check` にロードする。
+  後続の import チェックなどは、`steps.release.outputs.checked == 'true'` と従来の
+  `steps.changes.outputs.build == 'true'` を条件にする。kit が必要なビルドには
+  `kit-token` を BuildKit secret の `kit_token` として渡す。
+- ランディングの後続チェックは、同じ `checked` と `steps.changes.outputs.landing == 'true'`
+  を条件にして、`steps.release.outputs.landing-directory` の `production/` と
+  `staging/` を読む。各ディレクトリには発行用の `wrangler.jsonc` と、通常ファイルと
+  ディレクトリだけの `pages/` が入る。通常の PR では、発行定義が値を指定していなければ
+  `RELEASE_CHECKS=0` を渡す。Dockerfile が `ARG LEGAL_DATES_REQUIRED` を使う Bot は
+  `landing-relax-arg: LEGAL_DATES_REQUIRED` を指定する。リリース PR では発行定義の引数でビルドする。
+- runner には bash、curl、jq、Git、Compose のピン検証には
+  `config --no-env-resolution` を使える Docker Compose、
+  ビルドには Docker Buildx が必要。`apps/landing/wrangler.jsonc` を残す場合は Node.js も用意する。
+
+#### 呼び出し側の移行
+
+- `docker-bake.hcl`、`scripts/check-release-images.mjs` とその専用テストを削除し、
+  ワークフローでの旧チェッカーと bake の呼び出しを置き換える。既存の差分判定から
+  削除したファイルを外し、リリース PR でのランディングビルド条件を引き継ぐ。
+  `apps/landing/__tests__/staging.test.ts` などで bake を読むテストも発行定義を使う形に直す。
+  タグ更新に使う `scripts/content-tag.sh` は残せる。計算方法は Git のインデックスに対する
+  `git ls-files -s` と SHA-256 の先頭 16 桁で、対象パスは `release.json` の `inputs` から取る。
+  移行時に古いピンを更新する。更新を従来どおりリリース PR でまとめる Bot は
+  `content-tag-check: release` を指定できる。通常の PR ではピンの形式と整合性を確認し、
+  `release-v*` で必ず再計算値と照合する。
+- ランディング Dockerfile の `wrangler.jsonc` の置換・検証・出力を外せば、Bot 側の
+  `apps/landing/wrangler.jsonc` は削除できる。ほかにローカルで読む処理があれば先に置き換える。
+  残す場合はコメント、末尾カンマ、キーの順序を除き、発行用の本番設定と一致させる。
+  `check-landing-site.ts` は発行用の設定を受け入れるよう更新する。Whelk では
+  `observability` が本番とステージングで異なる。
+- Voicepipe は `compose-files` に `compose.prod.yml`、`deploy/agent/voicevox/compose.yml`、
+  `deploy/agent/kokoro/compose.yml` を改行区切りで渡し、`rolling-image` に
+  `discord-bots/voicepipe-voice-worker` を指定する。現行 content タグと、最大 1 個の旧タグを許す。
+  `content-tag-check: release` を使う場合は、次のステップでリリース PR の最新世代の
+  スロットに現行タグがあることを確認する。通常の PR でも content タグを照合する場合は、
+  このステップのブランチ条件を外す。音声ワーカーのビルド後のチェックはロード済みタグを使う。
+  本アクションは Kokoro も含めて全イメージをビルドする。独立した Kokoro smoke test で
+  単体のイメージが必要なら
+  `docker buildx build --platform linux/amd64 --load -t voicepipe-kokoro:smoke apps/kokoro` を使う。
+
+  ```yaml
+  - name: Check voice worker slots
+    if: steps.release.outputs.checked == 'true' && startsWith(github.head_ref || github.ref_name, 'release-v')
+    shell: bash
+    run: |
+      tag=$(scripts/content-tag.sh voice-worker)
+      scripts/check-worker-slots.sh compose.prod.yml "git.fn0.net/discord-bots/voicepipe-voice-worker:$tag"
+  ```
+
+- Gateway、db-pool、image-service は `compose-files: ""` を指定して
+  `build-landing` を省く。Gateway と db-pool には本番 Compose がなく、image-service の
+  Compose はデプロイ側からイメージを受け取る。image-service は `scripts/dev/instance.sh` の
+  bake の呼び出しも切り替える。db-pool のタグ用ワークフローの
+  bake も `start-release` への切り替えが済んでから削除する。
+
 ## Renovate の共通設定
 
 全 Bot リポジトリが読む Renovate の設定は、このリポジトリの `default.json` に1つだけある。
