@@ -74,7 +74,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Start the release and wait for it
-        uses: https://git.fn0.net/discord-bots/actions/start-release@<commit-sha> # v1.2.0
+        uses: https://git.fn0.net/discord-bots/actions/start-release@3f901533677237be0e3ba400b7ee75e0cddbb895 # v1.2.0
         with:
           token: ${{ secrets.RELEASE_START_TOKEN }}
 ```
