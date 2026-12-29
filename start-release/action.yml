@@ -37,6 +37,6 @@ runs:
         RELEASE_NAME: ${{ inputs.name }}
         DEADLINE_SECONDS: ${{ inputs.deadline-seconds }}
         POLL_SECONDS: ${{ inputs.poll-seconds }}
-        GITEA_URL: ${{ inputs.server }}
+        API_SERVER: ${{ inputs.server }}
         RELEASE_REF: ${{ inputs.ref }}
       run: bash "$ACTION_PATH/start-release.sh"

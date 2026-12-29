@@ -22,7 +22,7 @@ async function run(t, answers, env = {}) {
       RELEASE_NAME: "",
       DEADLINE_SECONDS: "20",
       POLL_SECONDS: "0",
-      GITEA_URL: fake.url,
+      API_SERVER: fake.url,
       ...env,
     },
   });

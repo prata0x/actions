@@ -23,7 +23,7 @@ name="${RELEASE_NAME:-${GITHUB_REPOSITORY##*/}}"
 [[ "$DEADLINE_SECONDS" =~ ^[1-9][0-9]*$ ]] || fail "deadline-seconds は秒の整数にしてください。"
 [[ "$POLL_SECONDS" =~ ^(0|[1-9][0-9]*)$ ]] || fail "poll-seconds は秒の整数にしてください。"
 
-server="${GITEA_URL%/}"
+server="${API_SERVER%/}"
 repo_api="$server/api/v1/repos/release/$name"
 
 # HTTP のステータスを code に、本文を body に入れる。応答がなければ code は 000。
