@@ -20,19 +20,20 @@ case "${RELEASE_REF:-}" in
 esac
 name="${RELEASE_NAME:-${GITHUB_REPOSITORY##*/}}"
 [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || fail "name が不正です: $name"
-[[ "$DEADLINE_SECONDS" =~ ^[0-9]+$ ]] || fail "deadline-seconds は秒の整数にしてください。"
-[[ "$POLL_SECONDS" =~ ^[0-9]+$ ]] || fail "poll-seconds は秒の整数にしてください。"
+[[ "$DEADLINE_SECONDS" =~ ^[1-9][0-9]*$ ]] || fail "deadline-seconds は秒の整数にしてください。"
+[[ "$POLL_SECONDS" =~ ^(0|[1-9][0-9]*)$ ]] || fail "poll-seconds は秒の整数にしてください。"
 
 server="${GITEA_URL%/}"
 repo_api="$server/api/v1/repos/release/$name"
 
 # HTTP のステータスを code に、本文を body に入れる。応答がなければ code は 000。
+# 本文の途中で切れても、受け取ったステータスは残る (-w が出す)。
 # トークンはコマンドラインに載せず標準入力で渡す。リダイレクトは追わない。
 request() {
   local max_time="$1" out
   shift
   out="$(printf 'Authorization: token %s\n' "$token" |
-    curl -q -sS --connect-timeout 10 --max-time "$max_time" -H @- -w '\n%{http_code}' "$@")" || out=$'\n000'
+    curl -q -sS --connect-timeout 10 --max-time "$max_time" -H @- -w '\n%{http_code}' "$@")" || true
   code="${out##*$'\n'}"
   body="${out%$'\n'*}"
 }

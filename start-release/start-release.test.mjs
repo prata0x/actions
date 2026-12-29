@@ -94,6 +94,12 @@ test("an empty token fails before any request", async (t) => {
   assert.equal(r.requests.length, 0);
 });
 
+test("rejects a number bash would read as octal, before starting", async (t) => {
+  const r = await run(t, { dispatch: started }, { DEADLINE_SECONDS: "08" });
+  assert.equal(r.code, 1, r.output);
+  assert.equal(r.requests.length, 0);
+});
+
 test("says at the deadline that the release may still be running", async (t) => {
   const r = await run(
     t,
