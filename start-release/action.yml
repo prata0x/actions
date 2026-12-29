@@ -1,0 +1,42 @@
+name: "Start release"
+description: >-
+  push されたタグのリリースを release/<name> の release.yml で起動し、その実行が終わるまで
+  待って結果を引き継ぐ。
+inputs:
+  token:
+    description: "release/<name> の release.yml を起動して読めるトークン (secrets.RELEASE_START_TOKEN)"
+    required: true
+  name:
+    description: "release/<name> の name。空なら呼び出し側のリポジトリ名"
+    required: false
+    default: ""
+  deadline-seconds:
+    description: "この action が待つ上限の秒数。ジョブの timeout-minutes より短くする"
+    required: false
+    default: "3000"
+  poll-seconds:
+    description: "実行の状態を読む間隔の秒数"
+    required: false
+    default: "15"
+  server:
+    description: "Gitea の URL。テスト以外では指定しない"
+    required: false
+    default: ${{ github.server_url }}
+  ref:
+    description: "起動するタグの ref。テスト以外では指定しない"
+    required: false
+    default: ${{ github.ref }}
+runs:
+  using: "composite"
+  steps:
+    - name: Start the release and wait for it
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        RELEASE_TOKEN: ${{ inputs.token }}
+        RELEASE_NAME: ${{ inputs.name }}
+        DEADLINE_SECONDS: ${{ inputs.deadline-seconds }}
+        POLL_SECONDS: ${{ inputs.poll-seconds }}
+        API_SERVER: ${{ inputs.server }}
+        RELEASE_REF: ${{ inputs.ref }}
+      run: bash "$ACTION_PATH/start-release.sh"
