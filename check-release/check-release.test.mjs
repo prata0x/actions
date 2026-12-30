@@ -391,6 +391,95 @@ for (const [scenario, options, prepare, message] of [
   });
 }
 
+for (const [shape, change] of [
+  [
+    "args without WORKER_NAME",
+    (environment) => {
+      delete environment.args.WORKER_NAME;
+    },
+  ],
+  [
+    "no args",
+    (environment) => {
+      delete environment.args;
+    },
+  ],
+]) {
+  test("accepts a landing definition with " + shape, async (t) => {
+    const f = await fixture(t, {
+      env: { RELEASE_BUILD_LANDING: "true" },
+      change: ({ landing }) => {
+        change(landing.production);
+        change(landing.staging);
+      },
+    });
+    const result = await f.verify();
+    assert.equal(result.code, 0, result.log);
+    const builds = f.builds();
+    assert.equal(builds.length, 2);
+    for (const { args } of builds) {
+      assert.ok(args.includes("RELEASE_CHECKS=0"));
+      assert.ok(!args.some((arg) => arg.startsWith("WORKER_NAME=")));
+    }
+  });
+}
+
+for (const environment of ["production", "staging"]) {
+  test("rejects a wrong WORKER_NAME in " + environment, async (t) => {
+    const f = await fixture(t, {
+      change: ({ landing }) => {
+        landing[environment].args.WORKER_NAME = "other";
+      },
+    });
+    const result = await f.fetch();
+    assert.equal(result.code, 1, result.log);
+    assert.match(result.log, /WORKER_NAME が一致しません/);
+  });
+}
+
+for (const value of ["", "Example", "example\n", 1, null]) {
+  test("rejects WORKER_NAME " + JSON.stringify(value), async (t) => {
+    const f = await fixture(t, {
+      change: ({ landing }) => {
+        landing.staging.args.WORKER_NAME = value;
+      },
+    });
+    const result = await f.fetch();
+    assert.notEqual(result.code, 0, result.log);
+    assert.match(result.log, /landing\.staging\.args(\.WORKER_NAME)?: missing/);
+  });
+}
+
+for (const value of [null, [], "text"]) {
+  test("rejects landing args " + JSON.stringify(value), async (t) => {
+    const f = await fixture(t, {
+      change: ({ landing }) => {
+        landing.staging.args = value;
+      },
+    });
+    const result = await f.fetch();
+    assert.notEqual(result.code, 0, result.log);
+    assert.match(result.log, /landing\.staging\.args: missing or invalid/);
+  });
+}
+
+for (const name of [undefined, "", "Example", "example\n", 1]) {
+  test(
+    "rejects a Wrangler name " + JSON.stringify(name) + " without WORKER_NAME",
+    async (t) => {
+      const f = await fixture(t, {
+        change: ({ landing }) => {
+          delete landing.staging.args;
+        },
+        files: { "wrangler.staging.json": JSON.stringify(wrangler(name)) },
+      });
+      const result = await f.fetch();
+      assert.notEqual(result.code, 0, result.log);
+      assert.match(result.log, /wrangler\.name: missing or invalid/);
+    },
+  );
+}
+
 test("allows dependency repositories to explicitly omit Compose and landing", async (t) => {
   const f = await fixture(t, {
     env: { RELEASE_COMPOSE_FILES: "" },

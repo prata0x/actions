@@ -42,7 +42,8 @@ if jq -e 'has("landing")' "$directory/release.json" >/dev/null; then
       fail "$file に JSON オブジェクトが 1 個必要です。"
     jq -e -f "$RELEASE_ACTION_PATH/wrangler.jq" "$directory/$file" >/dev/null
     jq -e --arg environment "$environment" --slurpfile wrangler "$directory/$file" '
-      .landing[$environment].args.WORKER_NAME == $wrangler[0].name
+      (.landing[$environment].args // {}) |
+      (has("WORKER_NAME") | not) or .WORKER_NAME == $wrangler[0].name
     ' "$directory/release.json" >/dev/null || fail "$file の name と release.json の WORKER_NAME が一致しません。"
   done
 fi

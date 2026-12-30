@@ -17,8 +17,10 @@ def args($where):
 
 def environment($where):
   object($where; ["args"]) |
-  .args |= (args($where + ".args") | require($where + ".args.WORKER_NAME";
-    .WORKER_NAME | type == "string" and test("\\A[a-z0-9-]+\\z")));
+  if has("args") then
+    .args |= (args($where + ".args") | require($where + ".args.WORKER_NAME";
+      (has("WORKER_NAME") | not) or (.WORKER_NAME | test("\\A[a-z0-9-]+\\z"))))
+  else . end;
 
 object("release.json"; ["source", "start", "kit", "images", "landing"]) |
 require("source"; .source == $source) |
