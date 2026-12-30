@@ -29,12 +29,12 @@ require("kit"; (has("kit") | not) or (.kit | type == "boolean")) |
 require("images"; .images | type == "array" and length > 0) |
 (.source) as $source |
 .images |= map(
-  object("images[]"; ["name", "context", "dockerfile", "args", "inputs"]) |
+  object("images[]"; ["name", "context", "file", "args", "inputs"]) |
   require("images[].name"; .name | type == "string" and
     test("\\A[a-z0-9_-]+/[a-z0-9_-]+\\z") and (. == $source or startswith($source + "-"))) |
   .name as $name |
   require($name + ".context"; .context | path) |
-  require($name + ".dockerfile"; (has("dockerfile") | not) or (.dockerfile | path)) |
+  require($name + ".file"; (has("file") | not) or (.file | path)) |
   require($name + ".inputs"; (has("inputs") | not) or
     (.inputs | type == "array" and length > 0 and all(.[]; path))) |
   if has("args") then .args |= args($name + ".args") else . end

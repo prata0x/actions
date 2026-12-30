@@ -27,7 +27,7 @@ const baseConfig = {
     {
       name: source + "-backup",
       context: "backup",
-      dockerfile: "Containerfile",
+      file: "Containerfile",
       inputs: ["backup"],
     },
   ],
@@ -504,6 +504,14 @@ test("a missing token produces a notice and no requests", async (t) => {
 });
 
 for (const [options, message] of [
+  [
+    {
+      change: (config) => {
+        config.images[1].dockerfile = "Containerfile";
+      },
+    },
+    /unknown fields.*dockerfile/,
+  ],
   [
     {
       change: (config) => {

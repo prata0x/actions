@@ -54,10 +54,10 @@ mapfile -t images < <(jq -c '.images[]' "$manifest")
 for image in "${images[@]}"; do
   name=$(jq -r .name <<<"$image")
   context=$(jq -r .context <<<"$image")
-  dockerfile=$(jq -r '.dockerfile // "Dockerfile"' <<<"$image")
+  file=$(jq -r '.file // "Dockerfile"' <<<"$image")
   context_path=$(inside "$context")
-  file_path=$(inside "$context/$dockerfile")
-  [[ -d "$context_path" && -f "$file_path" ]] || fail "$name の context または dockerfile が不正です。"
+  file_path=$(inside "$context/$file")
+  [[ -d "$context_path" && -f "$file_path" ]] || fail "$name の context または file が不正です。"
   expected[$name]="$release_tag"
   if jq -e 'has("inputs")' <<<"$image" >/dev/null; then
     mapfile -t inputs < <(jq -r '.inputs[]' <<<"$image")
@@ -152,10 +152,10 @@ if [[ "$RELEASE_BUILD_IMAGES" == true ]]; then
   for image in "${images[@]}"; do
     name=$(jq -r .name <<<"$image")
     context=$(jq -r .context <<<"$image")
-    dockerfile=$(jq -r '.dockerfile // "Dockerfile"' <<<"$image")
+    file=$(jq -r '.file // "Dockerfile"' <<<"$image")
     read_args "$image"
     KIT_TOKEN="$kit_token" docker buildx build "${docker_options[@]}" "${build_args[@]}" \
-      --file "$root/$context/$dockerfile" --tag "$registry/$name:pull-request-check" --load "$root/$context"
+      --file "$root/$context/$file" --tag "$registry/$name:pull-request-check" --load "$root/$context"
   done
 fi
 if [[ "$RELEASE_BUILD_LANDING" == true ]]; then
